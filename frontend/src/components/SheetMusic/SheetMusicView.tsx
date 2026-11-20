@@ -4,6 +4,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
 import { keySignatureToLabel } from "@bach-to-basics/shared";
 import type { TempoEvent } from "@bach-to-basics/shared";
+import { markUnmarkedPickups } from "../../utils/pickupAlign";
 
 // T3-1: Defense-in-depth: strip potential XSS vectors from MusicXML before
 // passing to AlphaTab.  AlphaTab likely renders SVG programmatically (safe),
@@ -14,6 +15,20 @@ import type { TempoEvent } from "@bach-to-basics/shared";
 // poses no XSS risk here.
 function sanitizeMusicXml(xml: string): string {
   return xml.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\bon\w+\s*=/gi, "data-removed=");
+}
+
+/**
+ * Full preprocessing pipeline for MusicXML before AlphaTab renders it.
+ *
+ * markUnmarkedPickups re-adds the `implicit="yes"` attribute to unmarked
+ * pickup measures. Without it AlphaTab pads a short first bar to the full
+ * time signature while music21 (which drives audio, falling notes and the
+ * cursor clock via the converted MIDI) honors its real content length -
+ * the sheet cursor then lags the audio by the padding (e.g. 3 beats / 3
+ * seconds for a 1-beat pickup written in 4/4).
+ */
+function prepareScoreXml(xml: string): string {
+  return markUnmarkedPickups(sanitizeMusicXml(xml));
 }
 
 /** Load score data into alphaTab; report data it can't read instead of showing a blank sheet. */
@@ -126,7 +141,7 @@ export function SheetMusicView() {
       // ── Load score if MusicXML is already available ──────────────────────
       const initialDoc = useAppStore.getState().document;
       if (initialDoc?.musicXml) {
-        loadScore(api, new TextEncoder().encode(sanitizeMusicXml(initialDoc.musicXml)));
+        loadScore(api, new TextEncoder().encode(prepareScoreXml(initialDoc.musicXml)));
       } else if (initialDoc?.mxlBuffer) {
         // .mxl is ZIP-compressed MusicXML; AlphaTab handles it natively
         loadScore(api, new Uint8Array(initialDoc.mxlBuffer));
@@ -287,7 +302,7 @@ export function SheetMusicView() {
     }
     if (doc?.musicXml) {
       scoreLoaded.current = false;
-      loadScore(apiRef.current, new TextEncoder().encode(sanitizeMusicXml(doc.musicXml)));
+      loadScore(apiRef.current, new TextEncoder().encode(prepareScoreXml(doc.musicXml)));
     } else if (doc?.mxlBuffer) {
       // .mxl is ZIP-compressed MusicXML; AlphaTab handles it natively
       scoreLoaded.current = false;
