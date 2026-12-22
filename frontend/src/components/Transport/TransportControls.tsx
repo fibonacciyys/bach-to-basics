@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
+import { BuiltinScoresMenu } from "./BuiltinScoresMenu";
 
 function formatTime(s: number): string {
   const m = Math.floor(s / 60);
@@ -256,6 +257,9 @@ export function TransportControls() {
             }}
           />
         </label>
+
+        {/* ── Zone 1a: Built-in score library dropdown ── */}
+        <BuiltinScoresMenu onSelectFile={openFile} />
 
         {/* ── Zone 1b: Export dropdown - visually paired with Import (same accent style) ── */}
         <div ref={exportContainerRef} style={{ position: "relative", flexShrink: 0 }}>

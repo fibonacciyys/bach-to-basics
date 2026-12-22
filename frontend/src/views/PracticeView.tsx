@@ -3,6 +3,7 @@ import { FallingNotesView } from "../components/FallingNotes/FallingNotesView";
 import { PianoKeyboardView } from "../components/PianoKeyboard/PianoKeyboardView";
 import { SheetMusicView } from "../components/SheetMusic/SheetMusicView";
 import { TransportControls } from "../components/Transport/TransportControls";
+import { BuiltinScoresMenu } from "../components/Transport/BuiltinScoresMenu";
 import { SettingsPanel } from "../components/Transport/SettingsPanel";
 import { DevicePanel } from "../components/DevicePanel/DevicePanel";
 import { useAppStore } from "../store/useAppStore";
@@ -420,6 +421,22 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
       <span style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: -10 }}>
         or drag &amp; drop anywhere
       </span>
+
+      {/* Built-in score library (files served by the backend) */}
+      <div
+        style={{
+          pointerEvents: "all",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 8,
+        }}
+      >
+        <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
+          or pick from the built-in library
+        </span>
+        <BuiltinScoresMenu onSelectFile={onImport} label="Built-in scores" />
+      </div>
 
       <input
         ref={fileInputRef}

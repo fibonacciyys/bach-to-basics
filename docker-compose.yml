@@ -27,9 +27,14 @@ services:
       - RATE_LIMIT_PER_MIN=${RATE_LIMIT_PER_MIN:-60}
       - MUSIC21_TIMEOUT_S=${MUSIC21_TIMEOUT_S:-60}
       - FINGERING_TIMEOUT_S=${FINGERING_TIMEOUT_S:-120}
+      # Built-in .mxl/.musicxml/.xml score library: read-only from a host dir.
+      # HOST_SCORES_DIR in .env selects the folder to mount (see .env.example).
+      - BUILTIN_SCORES_DIR=/app/scores
     volumes:
       # Mount audiveris.jar from host (optional - PDF import is disabled if absent)
       - ./backend/bin:/app/bin:ro
+      # Built-in scores (.mxl/.musicxml/.xml, optional - empty if dir absent)
+      - ${HOST_SCORES_DIR:-./backend/scores}:/app/scores:ro
 
   frontend:
     build:

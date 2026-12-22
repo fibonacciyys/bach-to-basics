@@ -33,7 +33,7 @@ except ImportError:
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import APIKeyHeader
-from routers import export_routes, fingering, omr, transcribe, youtube
+from routers import builtin, export_routes, fingering, omr, transcribe, youtube
 
 logging.basicConfig(level=logging.WARNING)
 
@@ -246,6 +246,7 @@ async def _rate_limit(request: Request, call_next) -> Response:
 # ── Routers ───────────────────────────────────────────────────────────────────
 
 app.include_router(transcribe.router,    prefix="/transcribe", tags=["transcribe"])
+app.include_router(builtin.router,       prefix="/builtin",    tags=["builtin"])
 app.include_router(omr.router,           prefix="/omr",        tags=["omr"])
 app.include_router(youtube.router,       prefix="/youtube",    tags=["youtube"])
 app.include_router(fingering.router,     prefix="/fingering",  tags=["fingering"])

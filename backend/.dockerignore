@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 bin/*.jar
+scores/
 tests/
 requirements-dev.txt
 pytest.ini
