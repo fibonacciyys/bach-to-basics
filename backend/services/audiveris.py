@@ -35,8 +35,13 @@ def _find_audiveris() -> list[str] | None:
         return ["java", "-jar", str(_LEGACY_JAR)]
     if _MACOS_APP_BIN.exists():
         return [str(_MACOS_APP_BIN)]
-    if shutil.which("audiveris"):
-        return ["audiveris"]
+    found = shutil.which("audiveris")
+    if found:
+        # On Windows, shutil.which may resolve to a .cmd/.bat shim. subprocess
+        # (CreateProcess) requires the full path to run a script file; a bare
+        # command name raises WinError 2. Returning the resolved path works on
+        # every platform.
+        return [found]
     return None
 
 

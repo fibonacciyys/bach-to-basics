@@ -8,6 +8,22 @@ export { computeMeasureSeconds, keySignatureToLabel } from "@bach-to-basics/shar
 export type { InstrumentId } from "../engine/AudioEngine";
 export { INSTRUMENT_LABELS } from "../engine/AudioEngine";
 
+/**
+ * Generate a v4 UUID. crypto.randomUUID only exists in secure contexts
+ * (HTTPS or localhost); fall back to a Math.random-based v4 so the app
+ * also works when served over plain HTTP on a LAN IP (e.g. Tailscale).
+ */
+function uuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 /** Which visual effect plays when a note reaches the hit line. */
 export type ImpactStyle = "off" | "bloom" | "side" | "trail";
 
@@ -212,7 +228,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   noteFilter: "all",
   colorTheme: "cascade",
   customColors: { leftHand: "#9333ea", rightHand: "#22d3ee", unknown: "#a855f7" },
-  layoutMode: "falling",
+  layoutMode: "sheet",
   metronomeEnabled: false,
   // ── New defaults ──────────────────────────────────────────────────────────
   noteLabelMode: "c_only",
@@ -290,7 +306,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
       try {
         const rawBuffer = await file.arrayBuffer();
-        const id = crypto.randomUUID();
+        const id = uuid();
         // M4 - strip path separators, control chars; cap length
         const rawTitle = file.name.replace(/\.midi?$/i, "");
         const title = rawTitle.replace(/[\x00-\x1f\x7f/\\]/g, "").slice(0, 200) || "Untitled";
@@ -315,7 +331,7 @@ export const useAppStore = create<AppState>((set, get) => {
     loadMusicXmlFile: async (file: File) => {
       set({ isLoadingDocument: true, loadError: null });
       try {
-        const id = crypto.randomUUID();
+        const id = uuid();
         // M4 - strip path separators, control chars; cap length
         const rawTitle = file.name.replace(/\.(xml|musicxml|mxl)$/i, "");
         const title = rawTitle.replace(/[\x00-\x1f\x7f/\\]/g, "").slice(0, 200) || "Untitled";
@@ -375,7 +391,7 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     loadPdfFile: async (file: File) => {
-      const id = crypto.randomUUID();
+      const id = uuid();
       // M4 - strip path separators and control chars; cap length
       const rawTitle = file.name.replace(/\.pdf$/i, "");
       const title = rawTitle.replace(/[\x00-\x1f\x7f/\\]/g, "").slice(0, 200) || "Untitled";
@@ -446,7 +462,7 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     loadAudioFile: async (file: File) => {
-      const id = crypto.randomUUID();
+      const id = uuid();
       const rawTitle = file.name.replace(/\.(mp3|wav|m4a|ogg|flac|aac)$/i, "");
       const title = rawTitle.replace(/[\x00-\x1f\x7f/\\]/g, "").slice(0, 200) || "Untitled";
 
