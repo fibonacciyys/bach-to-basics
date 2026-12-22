@@ -28,6 +28,7 @@ secrets.*
 
 # ── Audiveris (large binary - download separately per README) ────────────────
 backend/bin/*.jar
+backend/bin/*.msi
 
 # ── OS metadata ───────────────────────────────────────────────────────────────
 .DS_Store
