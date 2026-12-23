@@ -115,6 +115,17 @@ body,
   overflow: hidden;
 }
 
+/* ── Dynamic viewport height ────────────────────────────────────────────────
+   100vh on mobile browsers is the LARGE viewport (toolbars hidden), so an
+   app sized to 100vh overflows the visible area and its bottom controls
+   (transport bar) get pushed off-screen. 100dvh tracks the actual visible
+   viewport as the URL bar collapses/expands. The double declaration keeps
+   100vh as a fallback for older engines that don't parse dvh units. */
+.h-dvh-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
 /* ── Typography scale ──────────────────────────────────────────────────────── */
 .text-label {
   font-size: 11px;

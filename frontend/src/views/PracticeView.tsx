@@ -74,6 +74,19 @@ export function PracticeView() {
     };
   }, []);
 
+  // Surface sampler failures (unreachable sample CDN etc.) through the
+  // existing error toast. Playback itself keeps running - only sound is hit.
+  useEffect(() => {
+    const onAudioLoadError = () => {
+      useAppStore.setState({
+        loadError:
+          "Piano samples failed to load (sample server unreachable).\nPlayback continues, but there is no sound. Check the network or contact the site operator.",
+      });
+    };
+    bus.on("audio:loadError", onAudioLoadError as never);
+    return () => bus.off("audio:loadError", onAudioLoadError as never);
+  }, []);
+
   // Apply theme to <html> element
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -138,7 +151,7 @@ export function PracticeView() {
 
   return (
     <div
-      className="flex flex-col h-screen"
+      className="flex flex-col h-dvh-screen"
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
