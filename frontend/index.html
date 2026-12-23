@@ -71,6 +71,14 @@
     <div id="root">
       <div id="b2b-boot"><div class="b2b-spinner"></div></div>
     </div>
+    <!-- Self-hosted piano-sample mirror. When the deploy provides one (same
+         origin nginx route or an env-built value), set it here to redirect ALL
+         smplr sample fetches away from the github.io CDN, which is unreachable
+         from some networks (that made play() hang). Build-time value only;
+         leave empty to use stock CDN URLs. -->
+    <script>
+      window.__SAMPLES_BASE_URL__ = "__SAMPLES_BASE_URL__";
+    </script>
     <!-- Error catcher: shows any unhandled JS error directly on screen -->
     <div id="error-overlay" style="display:none;position:fixed;inset:0;background:#1a0000;color:#ff6b6b;padding:24px;font:14px monospace;z-index:9999;white-space:pre-wrap;overflow:auto;"></div>
     <script>

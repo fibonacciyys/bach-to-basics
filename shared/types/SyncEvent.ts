@@ -36,6 +36,14 @@ export interface SyncEventMap {
    */
   "transport:stateChange": { status: PlaybackStatus; seconds: number };
 
+  /**
+   * Emitted when the audio sampler (smplr) fails to load its samples,
+   * e.g. the sample CDN is unreachable. Transport still runs so practice
+   * visuals work; sound is silent until it succeeds (or a self-hosted
+   * sample mirror is configured).
+   */
+  "audio:loadError": { error: string; source: string };
+
   // ── User input events ────────────────────────────────────────────────────────
 
   /**

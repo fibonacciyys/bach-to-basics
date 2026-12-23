@@ -1,4 +1,5 @@
 import type { NoteEvent } from "@bach-to-basics/shared";
+import bus from "./EventBus";
 
 // ── Instrument catalogue ──────────────────────────────────────────────────────
 
@@ -36,6 +37,30 @@ export type Player = {
 /**
  * Build a smplr player for the given instrument against any AudioContext-like.
  *
+ * Self-hosted samples: define `window.__SAMPLES_BASE_URL__` (injected at build
+ * time, see frontend/Dockerfile + docker-compose.yml build args) to point ALL
+ * smplr sample fetches at a mirror you control - e.g. the same origin that
+ * serves the app - instead of the github.io CDN defaults, which are
+ * unreachable from some networks. Per-instrument support:
+ *   - grand (SplendidGrandPiano): `baseUrl` option -> {MIRROR}/sfzinstruments-splendid-grand-piano/samples
+ *   - bright/harpsichord/honkytonk (Soundfont): `instrumentUrl` -> {MIRROR}/midi-js-soundfonts/MusyngKite/<name>-mp3.js
+ *   - electric (ElectricPiano): smplr hardcodes its URLs; no override - CDN only.
+ * When the flag is absent, stock smplr CDN URLs are used unchanged.
+ */
+declare global {
+  interface Window {
+    __SAMPLES_BASE_URL__?: string;
+  }
+}
+
+const SAMPLES_BASE_URL: string | undefined =
+  typeof window !== "undefined" ? window.__SAMPLES_BASE_URL__ : undefined;
+
+const MIRROR = SAMPLES_BASE_URL?.replace(/\/$/, "");
+/** smplr's default gleitz kit (midi-js-soundfonts/MusyngKite/...). */
+const SOUNDFONT_KIT = "MusyngKite";
+
+/**
  * smplr is imported DYNAMICALLY here (not at module top level) so it lands in
  * its own lazy chunk instead of the main bundle. The piano keyboard (PixiJS),
  * falling notes, and sheet music don't need smplr to render, so keeping it out
@@ -50,19 +75,22 @@ export async function createPlayer(id: InstrumentId, ctx: BaseAudioContext): Pro
   const { SplendidGrandPiano, Soundfont, ElectricPiano } = await import("smplr");
   switch (id) {
     case "grand":
-      return new SplendidGrandPiano(ctx as AudioContext) as unknown as Player;
+      return new SplendidGrandPiano(ctx as AudioContext, MIRROR ? { baseUrl: `${MIRROR}/sfzinstruments-splendid-grand-piano/samples` } : {}) as unknown as Player;
     case "bright":
-      return new Soundfont(ctx as AudioContext, {
-        instrument: "bright_acoustic_piano",
-      }) as unknown as Player;
+      return new Soundfont(ctx as AudioContext, MIRROR
+        ? { instrumentUrl: `${MIRROR}/midi-js-soundfonts/${SOUNDFONT_KIT}/bright_acoustic_piano-mp3.js` }
+        : { instrument: "bright_acoustic_piano" }) as unknown as Player;
     case "electric":
+      // smplr's ElectricPiano hardcodes its sample URLs; no mirror override.
       return new ElectricPiano(ctx as AudioContext, { instrument: "CP80" }) as unknown as Player;
     case "harpsichord":
-      return new Soundfont(ctx as AudioContext, { instrument: "harpsichord" }) as unknown as Player;
+      return new Soundfont(ctx as AudioContext, MIRROR
+        ? { instrumentUrl: `${MIRROR}/midi-js-soundfonts/${SOUNDFONT_KIT}/harpsichord-mp3.js` }
+        : { instrument: "harpsichord" }) as unknown as Player;
     case "honkytonk":
-      return new Soundfont(ctx as AudioContext, {
-        instrument: "honkytonk_piano",
-      }) as unknown as Player;
+      return new Soundfont(ctx as AudioContext, MIRROR
+        ? { instrumentUrl: `${MIRROR}/midi-js-soundfonts/${SOUNDFONT_KIT}/honkytonk_piano-mp3.js` }
+        : { instrument: "honkytonk_piano" }) as unknown as Player;
   }
 }
 
@@ -92,6 +120,10 @@ export class AudioEngine {
         this._loadPromise = null;
         this.player = null;
         console.error("AudioEngine.load failed:", err);
+        bus.emit("audio:loadError", {
+          error: String((err as Error)?.message ?? err),
+          source: "AudioEngine.load",
+        });
         throw err;
       }
     })();

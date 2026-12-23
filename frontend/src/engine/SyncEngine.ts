@@ -160,7 +160,22 @@ class SyncEngine {
 
   async play(fromSeconds?: number) {
     if (!this.doc) return;
-    await this.audio.load();
+
+    // Start the transport WITHOUT awaiting sample downloads. smplr fetches
+    // piano samples from github.io CDNs which may be slow or blocked (e.g.
+    // mobile networks in some regions, or offline PWA use). Awaiting the
+    // download here made play() hang forever with no feedback. Notes whose
+    // samples haven't arrived simply don't sound; the next play attempt
+    // retries the load. Failures surface via the audio:loadError event.
+    const loadAttempt = this.audio.load();
+    if (loadAttempt && typeof loadAttempt.then === "function") {
+      loadAttempt.catch((err) => {
+        bus.emit("audio:loadError", {
+          error: String(err?.message ?? err),
+          source: "SyncEngine.play",
+        });
+      });
+    }
 
     const startFrom = fromSeconds ?? this._state.currentSeconds;
 

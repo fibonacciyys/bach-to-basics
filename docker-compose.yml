@@ -41,9 +41,20 @@ services:
       # Root context so the Dockerfile can read pnpm-workspace.yaml + shared/
       context: .
       dockerfile: frontend/Dockerfile
+      # Self-hosted piano samples: mount a mirror of the upstream sample
+      # layout at SAMPLES_DIR (see .env.example) and the build points all
+      # smplr fetches at the same-origin /samples route instead of the
+      # github.io CDN (unreachable from some networks - made play() hang).
+      # Leave SAMPLES_BASE_URL unset to keep stock CDN URLs.
+      args:
+        SAMPLES_BASE_URL: ${SAMPLES_BASE_URL:-}
     container_name: bach-frontend
     restart: unless-stopped
     ports:
       - "5173:80"
+    volumes:
+      # Piano sample mirror (optional; 404s fall back to silent audio only
+      # when absent, since the build hardcodes the same-origin route).
+      - ${SAMPLES_DIR:-./docker-samples}:/usr/share/nginx/html/samples:ro
     depends_on:
       - backend
